@@ -359,7 +359,10 @@ class TCTCode1Data {
         const electionPk = this.elections[0]?.pk || 20;
 
         // export elections
-        code += "campaignTrail_temp.election_json = " + JSON.stringify(this.elections, null, 4) + ";\n\n";
+        code += "campaignTrail_temp.election_json = " + JSON.stringify(this.elections, (key, value) => {
+            if (key === "site_description" && typeof value === "string" && !value.trim()) return undefined;
+            return value;
+        }, 4) + ";\n\n";
 
         // export temp election list
         code += "campaignTrail_temp.temp_election_list = " + JSON.stringify(this.temp_election_list, null, 4) + ";\n\n";
