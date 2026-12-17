@@ -1620,6 +1620,18 @@ function setCandidateIdentity(candidatePk, options) {
         const questionSwapFunc = this.buildQuestionSwapperFunction();
         const answerSwapFunc = this.buildAnswerSwapperFunction();
         const candidateSwitchFunc = this.buildCandidateSwitchFunction();
+        const hasTunnel = /\bfunction\s+tunnel\s*\(/m.test(out);
+        const legacyHelperRe = /\bfunction\s+(GetQuestionNumberFromPK|GetQuestionNumberFromPk|getQuestionNumberFromPK|getQuestionNumberFromPk)\s*\(/m;
+        const legacyHelper = !hasTunnel && legacyHelperRe.exec(out);
+
+        if (legacyHelper) {
+            const legacyName = legacyHelper[1];
+            const declarationStart = legacyHelper.index + legacyHelper[0].indexOf(legacyName);
+            out = out.slice(0, declarationStart) + 'tunnel' + out.slice(declarationStart + legacyName.length);
+
+            out += `\n\nfunction ${legacyName}(pk) {\n    return tunnel(pk);\n}`;
+        }
+
         const hasQuestionSwapper = /function\s+questionSwapper\s*\(/m.test(out);
         const hasAnswerSwapper = /function\s+answerSwapper\s*\(/m.test(out);
         const hasCandidateSwitch = /function\s+setCandidateIdentity\s*\(/m.test(out);
