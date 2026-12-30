@@ -543,6 +543,8 @@ applyTheme(theme);
         const elementDatasets = {};
         const elementClassLists = {};
         const elementParents = {};
+        const elementSheets = {};
+        const elementOptions = {};
         let capturedStyleText = "";
 
         // helper mock element generator
@@ -586,6 +588,37 @@ applyTheme(theme);
                 get dataset() {
                     if (!elementDatasets[id]) elementDatasets[id] = {};
                     return elementDatasets[id];
+                },
+                get sheet() {
+                    if (!elementSheets[id]) {
+                        elementSheets[id] = {
+                            cssRules: [],
+                            insertRule(rule, index) {
+                                const at = typeof index === 'number' && index >= 0
+                                    ? Math.min(index, this.cssRules.length)
+                                    : this.cssRules.length;
+                                this.cssRules.splice(at, 0, { cssText: rule });
+                                return at;
+                            },
+                            deleteRule(index) { this.cssRules.splice(index, 1); },
+                            replaceSync() { this.cssRules.length = 0; }
+                        };
+                    }
+                    return elementSheets[id];
+                },
+                get options() {
+                    if (!elementOptions[id]) {
+                        const opts = [];
+                        opts.add = function(option, before) {
+                            if (typeof before === 'number') opts.splice(before, 0, option);
+                            else opts.push(option);
+                        };
+                        opts.remove = function(index) {
+                            if (typeof index === 'number') opts.splice(index, 1);
+                        };
+                        elementOptions[id] = opts;
+                    }
+                    return elementOptions[id];
                 },
                 get classList() {
                     if (!elementClassLists[id]) {
@@ -689,9 +722,98 @@ applyTheme(theme);
         };
 
         const mockJQuery = function(sel) {
-            return [createMockElement(sel)];
+            const el = createMockElement(typeof sel === 'string' ? sel : 'jquery-target');
+            const result = [el];
+            const chain = () => result;
+
+            [
+                'css', 'append', 'prepend', 'appendTo', 'prependTo', 'after', 'before',
+                'insertBefore', 'insertAfter', 'remove', 'empty', 'addClass', 'removeClass',
+                'toggleClass', 'on', 'off', 'one', 'click', 'dblclick', 'change', 'keyup',
+                'keydown', 'keypress', 'submit', 'focus', 'blur', 'hover', 'show', 'hide',
+                'toggle', 'fadeIn', 'fadeOut', 'fadeToggle', 'fadeTo', 'slideDown', 'slideUp',
+                'slideToggle', 'animate', 'stop', 'delay', 'find', 'children', 'parent',
+                'parents', 'closest', 'eq', 'first', 'last', 'filter', 'not', 'slice',
+                'wrap', 'unwrap', 'trigger', 'scrollTop', 'scrollLeft', 'offset', 'position',
+                'ready', 'load', 'resize', 'scroll', 'mousemove', 'mouseout', 'mouseover',
+                'mousedown', 'mouseup'
+            ].forEach(method => { result[method] = chain; });
+
+            result.html = function(value) {
+                if (arguments.length === 0) return el.innerHTML;
+                el.innerHTML = value;
+                return result;
+            };
+            result.text = function(value) {
+                if (arguments.length === 0) return el.innerHTML.replace(/<[^>]*>/g, '');
+                el.textContent = value;
+                return result;
+            };
+            result.val = function(value) {
+                if (arguments.length === 0) return el.value == null ? '' : el.value;
+                el.value = value;
+                return result;
+            };
+            result.attr = function(name, value) {
+                if (arguments.length === 1) return el.getAttribute(name);
+                el.setAttribute(name, value);
+                return result;
+            };
+            result.removeAttr = function(name) {
+                el.removeAttribute(name);
+                return result;
+            };
+            result.prop = function(name, value) {
+                if (arguments.length === 1) return el[name] ?? el.getAttribute(name);
+                el[name] = value;
+                return result;
+            };
+            result.hasClass = () => false;
+            result.is = () => false;
+            result.width = function(value) { return arguments.length === 0 ? 0 : result; };
+            result.height = function(value) { return arguments.length === 0 ? 0 : result; };
+            result.data = function(key, value) {
+                const ds = el.dataset;
+                if (arguments.length === 0) return ds;
+                if (arguments.length === 1) return ds[key];
+                ds[key] = value;
+                return result;
+            };
+            result.get = function(index) { return result[Number(index) || 0] || el; };
+            result.toArray = () => result.slice();
+            result.clone = () => mockJQuery(sel);
+            result.each = function(fn) {
+                if (typeof fn === 'function') {
+                    try { fn.call(el, 0, el); } catch (err) { console.warn("jQuery each mock skipped error:", err); }
+                }
+                return result;
+            };
+            return result;
         };
         mockJQuery.fn = {};
+        mockJQuery.each = function(obj, fn) {
+            if (obj && typeof fn === 'function') {
+                try {
+                    if (Array.isArray(obj)) obj.forEach((v, i) => fn(i, v));
+                    else Object.keys(obj).forEach(k => fn(k, obj[k]));
+                } catch (err) { console.warn("jQuery each mock skipped error:", err); }
+            }
+            return obj;
+        };
+        mockJQuery.extend = function(target, ...sources) {
+            return Object.assign(target || {}, ...sources);
+        };
+        mockJQuery.ajax = function() {
+            const jqXHR = { done() { return jqXHR; }, fail() { return jqXHR; }, always() { return jqXHR; }, then() { return jqXHR; } };
+            return jqXHR;
+        };
+
+        const mockMutationObserver = class {
+            constructor(callback) { this.callback = callback; }
+            observe() {}
+            disconnect() {}
+            takeRecords() { return []; }
+        };
 
         const extractColorsFromCSS = (css) => {
             const extracted = {};
@@ -726,7 +848,7 @@ applyTheme(theme);
 
         try {
             const runSandbox = new Function(
-                'campaignTrail_temp', 'nct_stuff', 'document', 'window', '$', 'jQuery',
+                'campaignTrail_temp', 'nct_stuff', 'document', 'window', '$', 'jQuery', 'MutationObserver',
                 `
                 let e = campaignTrail_temp;
                 let RecReading = true;
@@ -744,7 +866,7 @@ applyTheme(theme);
             );
 
             const result = runSandbox(
-                campaignTrail_temp, nct_stuff, mockDocument, mockWindow, mockJQuery, mockJQuery
+                campaignTrail_temp, nct_stuff, mockDocument, mockWindow, mockJQuery, mockJQuery, mockMutationObserver
             );
 
             const ct = result.campaignTrail_temp;
