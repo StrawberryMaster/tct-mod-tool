@@ -1,5 +1,21 @@
 "use strict";
 
+const LONG_DESCRIPTION_WRAP_OPEN = "<div style='overflow: auto; height: 205px; margin-top: -1em'>";
+const LONG_DESCRIPTION_WRAP_CLOSE = "</div>";
+
+function getLongDescriptionInner(value) {
+    if (typeof value !== 'string') return null;
+    const trimmed = value.trim();
+    const openMatch = trimmed.match(/^<div\b[^>]*>/i);
+    if (!openMatch) return null;
+    const styleMatch = openMatch[0].match(/\bstyle\s*=\s*(?:"([^"]*)"|'([^']*)')/i);
+    if (!styleMatch) return null;
+    const style = (styleMatch[1] ?? styleMatch[2] ?? '').replace(/\s+/g, '').toLowerCase();
+    if (!style.includes('overflow:auto') || !style.includes('height:205px') || !style.includes('margin-top:-1em')) return null;
+    if (!/<\/div>$/i.test(trimmed)) return null;
+    return trimmed.slice(openMatch[0].length, trimmed.length - LONG_DESCRIPTION_WRAP_CLOSE.length);
+}
+
 class TCTCode1Data {
     constructor() {
         this.elections = [];
@@ -46,6 +62,31 @@ class TCTCode1Data {
 
         this.loadDefaultData();
         this.templates = [];
+    }
+
+    static isLongDescriptionWrapped(value) {
+        return getLongDescriptionInner(value) !== null;
+    }
+
+    static unwrapLongDescription(value) {
+        const inner = getLongDescriptionInner(value);
+        return inner === null ? value : inner;
+    }
+
+    static wrapLongDescription(value) {
+        if (TCTCode1Data.isLongDescriptionWrapped(value)) return value;
+        return LONG_DESCRIPTION_WRAP_OPEN + (value == null ? '' : value) + LONG_DESCRIPTION_WRAP_CLOSE;
+    }
+
+    static setLongDescriptionWrapped(value, wrapped) {
+        return wrapped ? TCTCode1Data.wrapLongDescription(value) : TCTCode1Data.unwrapLongDescription(value);
+    }
+
+    static updateLongDescriptionText(value, newText) {
+        if (TCTCode1Data.isLongDescriptionWrapped(value)) {
+            return LONG_DESCRIPTION_WRAP_OPEN + (newText == null ? '' : newText) + LONG_DESCRIPTION_WRAP_CLOSE;
+        }
+        return newText;
     }
 
     async fetchTemplates() {

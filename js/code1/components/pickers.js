@@ -1,3 +1,19 @@
+const longDescriptionFieldMethods = {
+    isLongDescriptionWrapped(value) {
+        return TCTCode1Data.isLongDescriptionWrapped(value);
+    },
+    longDescriptionText(value) {
+        const unwrapped = TCTCode1Data.unwrapLongDescription(value);
+        return unwrapped == null ? '' : unwrapped;
+    },
+    setLongDescriptionWrapped(fields, key, wrapped) {
+        fields[key] = TCTCode1Data.setLongDescriptionWrapped(fields[key], wrapped);
+    },
+    onLongDescriptionInput(fields, key, event) {
+        fields[key] = TCTCode1Data.updateLongDescriptionText(fields[key], event.target.value);
+    }
+};
+
 registerCode1Component('code1-toolbar', {
     data() {
         return {
@@ -179,8 +195,17 @@ registerCode1Component('election-editor', {
                 <p class="mt-1 text-xs text-gray-500">URL for the advisor images shown during the campaign.</p>
             </div>
             <div>
-                <label class="block text-sm font-medium text-gray-700">Summary (HTML)</label>
-                <textarea v-model="election.fields.summary" rows="5" class="mt-1 block w-full rounded border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"></textarea>
+                <div class="flex items-center justify-between gap-2">
+                    <label class="block text-sm font-medium text-gray-700">Summary (HTML)</label>
+                    <label class="inline-flex items-center gap-1 text-xs text-gray-600 cursor-pointer select-none" title="Put the summary in a fixed-height scrollable box for long descriptions">
+                        <input type="checkbox"
+                               class="h-4 w-4 text-blue-600 border-gray-300 rounded"
+                               :checked="isLongDescriptionWrapped(election.fields.summary)"
+                               @change="setLongDescriptionWrapped(election.fields, 'summary', $event.target.checked)">
+                        <span>Scroll box</span>
+                    </label>
+                </div>
+                <textarea :value="longDescriptionText(election.fields.summary)" @input="onLongDescriptionInput(election.fields, 'summary', $event)" rows="5" class="mt-1 block w-full rounded border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"></textarea>
             </div>
             <div>
                 <label class="block text-sm font-medium text-gray-700">Site description <span class="font-normal text-gray-500">(for Campaign Trail Showcase)</span></label>
@@ -217,6 +242,7 @@ registerCode1Component('election-editor', {
     </div>
     `,
     methods: {
+        ...longDescriptionFieldMethods,
         setHasVisits(election, event) {
             election.fields.has_visits = event.target.checked ? 1 : 0;
         },
@@ -323,13 +349,31 @@ registerCode1Component('candidate-editor', {
             </div>
 
             <div>
-                <label class="block text-sm font-medium text-gray-700">Description (HTML)</label>
-                <textarea v-model="currentCand.fields.description" rows="4" class="mt-1 block w-full rounded border-gray-300"></textarea>
+                <div class="flex items-center justify-between gap-2">
+                    <label class="block text-sm font-medium text-gray-700">Description (HTML)</label>
+                    <label class="inline-flex items-center gap-1 text-xs text-gray-600 cursor-pointer select-none" title="Put the description in a fixed-height scrollable box for long descriptions">
+                        <input type="checkbox"
+                               class="h-4 w-4 text-blue-600 border-gray-300 rounded"
+                               :checked="isLongDescriptionWrapped(currentCand.fields.description)"
+                               @change="setLongDescriptionWrapped(currentCand.fields, 'description', $event.target.checked)">
+                        <span>Scroll box</span>
+                    </label>
+                </div>
+                <textarea :value="longDescriptionText(currentCand.fields.description)" @input="onLongDescriptionInput(currentCand.fields, 'description', $event)" rows="4" class="mt-1 block w-full rounded border-gray-300"></textarea>
             </div>
 
             <div>
-                <label class="block text-sm font-medium text-gray-700">Running mate description (HTML; if applicable)</label>
-                <textarea v-model="currentCand.fields.description_as_running_mate" rows="4" class="mt-1 block w-full rounded border-gray-300"></textarea>
+                <div class="flex items-center justify-between gap-2">
+                    <label class="block text-sm font-medium text-gray-700">Running mate description (HTML; if applicable)</label>
+                    <label class="inline-flex items-center gap-1 text-xs text-gray-600 cursor-pointer select-none" title="Put the running mate description in a fixed-height scrollable box for long descriptions">
+                        <input type="checkbox"
+                               class="h-4 w-4 text-blue-600 border-gray-300 rounded"
+                               :checked="isLongDescriptionWrapped(currentCand.fields.description_as_running_mate)"
+                               @change="setLongDescriptionWrapped(currentCand.fields, 'description_as_running_mate', $event.target.checked)">
+                        <span>Scroll box</span>
+                    </label>
+                </div>
+                <textarea :value="longDescriptionText(currentCand.fields.description_as_running_mate)" @input="onLongDescriptionInput(currentCand.fields, 'description_as_running_mate', $event)" rows="4" class="mt-1 block w-full rounded border-gray-300"></textarea>
             </div>
 
              <div>
@@ -358,6 +402,7 @@ registerCode1Component('candidate-editor', {
         }
     },
     methods: {
+        ...longDescriptionFieldMethods,
         addCandidate() {
             const maxPk = Math.max(...this.$TCT.candidates.map(c => c.pk), 0);
             this.$TCT.candidates.push({
@@ -491,8 +536,17 @@ registerCode1Component('running-mate-editor', {
                     <input v-model="rmCandidate.fields.image_url" type="text" class="mt-1 block w-full rounded border-gray-300">
                 </div>
                 <div>
-                    <label class="block text-sm font-medium text-gray-700">Running mate description (HTML)</label>
-                    <textarea v-model="rmCandidate.fields.description_as_running_mate" rows="3" class="mt-1 block w-full rounded border-gray-300"></textarea>
+                    <div class="flex items-center justify-between gap-2">
+                        <label class="block text-sm font-medium text-gray-700">Running mate description (HTML)</label>
+                        <label class="inline-flex items-center gap-1 text-xs text-gray-600 cursor-pointer select-none" title="Put the running mate description in a fixed-height scrollable box for long descriptions">
+                            <input type="checkbox"
+                                   class="h-4 w-4 text-blue-600 border-gray-300 rounded"
+                                   :checked="isLongDescriptionWrapped(rmCandidate.fields.description_as_running_mate)"
+                                   @change="setLongDescriptionWrapped(rmCandidate.fields, 'description_as_running_mate', $event.target.checked)">
+                            <span>Scroll box</span>
+                        </label>
+                    </div>
+                    <textarea :value="longDescriptionText(rmCandidate.fields.description_as_running_mate)" @input="onLongDescriptionInput(rmCandidate.fields, 'description_as_running_mate', $event)" rows="3" class="mt-1 block w-full rounded border-gray-300"></textarea>
                 </div>
             </div>
 
@@ -523,6 +577,7 @@ registerCode1Component('running-mate-editor', {
         }
     },
     methods: {
+        ...longDescriptionFieldMethods,
         runningMateName(rm) {
             const cand = this.$TCT.candidates.find(c => c.pk === rm.fields.running_mate);
             return cand ? (cand.fields.last_name || 'Unknown') : 'Unknown';
