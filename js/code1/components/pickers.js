@@ -17,47 +17,174 @@ const longDescriptionFieldMethods = {
 registerCode1Component('code1-toolbar', {
     data() {
         return {
-            isMinimized: false,
             currentTheme: (window.getCurrentTheme && window.getCurrentTheme()) || 'light',
             localAutosaveEnabled: window.code1_autosaveEnabled,
             clipboardText: 'Copy to Clipboard',
+            selectedTemplatePk: '',
             showImportModal: false,
-            importText: ''
+            importText: '',
+            showPresetsModal: false,
+            code1Presets: [],
+            newPresetName: '',
+            newPresetDescription: '',
+            showAddPreset: false,
+            editingPreset: null,
+            editPresetName: '',
+            editPresetDescription: ''
         };
     },
-    created() { this.syncThemeState(); },
+    created() {
+        this.syncThemeState();
+        try {
+            const savedPk = localStorage.getItem('code1_selectedTemplatePk');
+            if (savedPk) this.selectedTemplatePk = savedPk;
+        } catch (e) {}
+        this.ensurePresetsLoaded();
+    },
     template: `
-    <div class="theme-panel shadow-lg rounded-lg mx-4 mb-4 border">
-        <div class="theme-panel-header p-3 rounded-t-lg">
-            <h3 class="font-semibold text-sm">Code 1 tools</h3>
-            <button @click="isMinimized = !isMinimized" class="text-white/90 hover:text-white transition-colors" :aria-label="isMinimized ? 'Expand toolbar' : 'Minimize toolbar'">
-                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 transition-transform" :class="isMinimized ? 'rotate-180' : ''" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+    <div>
+        <div class="space-y-3">
+            <div>
+                <label class="block text-sm font-medium mb-1" style="color: var(--app-text)">Template ({{$TCT.templates.length}}):</label>
+                <select :value="selectedTemplatePk" @change="loadTemplate" class="w-full p-2 border rounded-sm text-sm" style="background: var(--muted-surface); border-color: var(--border-color);">
+                    <option value="">-- Select scenario --</option>
+                    <option v-for="t in $TCT.templates" :key="t.pk" :value="t.pk">{{t.fields.display_year || t.fields.year}}</option>
+                </select>
+                <p class="text-xs italic mt-1" style="color: var(--utility-text-gray)">Choosing a template overwrites current work.</p>
+            </div>
+            <input ref="code1ImportFile" type="file" accept=".txt,.js,.json,.html,text/plain,application/javascript" class="hidden" @change="fileUploaded($event)">
+            <div class="grid grid-cols-2 gap-2">
+                <button class="theme-control w-full px-3 py-2 rounded-sm text-sm transition-colors" @click="openImport">Import Code 1</button>
+                <button class="theme-control w-full px-3 py-2 rounded-sm text-sm transition-colors" @click="exportCode">Export Code 1</button>
+                <button class="theme-control col-span-2 w-full px-3 py-2 rounded-sm text-sm transition-colors" @click="copyCode">{{ clipboardText }}</button>
+            </div>
+            <button class="theme-control theme-control--primary w-full px-3 py-2 rounded-sm text-sm transition-colors" @click="togglePresetsModal()">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 inline mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 19a2 2 0 01-2-2V7a2 2 0 012-2h4l2 2h4a2 2 0 012 2v1M5 19h14a2 2 0 002-2v-5a2 2 0 00-2-2H9a2 2 0 00-2 2v5a2 2 0 01-2 2z" />
+                </svg>
+                Mod presets ({{ code1Presets.length }})
             </button>
+            <div class="grid grid-cols-2 gap-2">
+                <button class="theme-control w-full px-3 py-2 rounded-sm text-sm transition-colors" @click="toggleAutosave()">{{localAutosaveEnabled ? "Disable autosave" : "Enable autosave"}}</button>
+                <button class="theme-control w-full px-3 py-2 rounded-sm text-sm transition-colors text-left" @click="toggleThemeMode()">
+                    <span class="block text-[11px] uppercase tracking-wide opacity-80">Theme</span>
+                    <span class="block font-medium leading-tight">{{ getThemeDisplayName(currentTheme) }}</span>
+                </button>
+            </div>
+            <a href="./index.html" class="theme-control theme-control--primary inline-flex w-full justify-center px-3 py-2 rounded-sm text-sm transition-colors">Code 2 tool here</a>
         </div>
-        <div v-show="!isMinimized" class="p-4">
-            <div class="space-y-3">
-                <div>
-                    <label class="block text-sm font-medium mb-1" style="color: var(--app-text)">Template ({{$TCT.templates.length}}):</label>
-                    <select @change="loadTemplate" class="w-full p-2 border rounded-sm text-sm" style="background: var(--muted-surface); border-color: var(--border-color);">
-                        <option value="">-- Select scenario --</option>
-                        <option v-for="t in $TCT.templates" :key="t.pk" :value="t.pk">{{t.fields.display_year || t.fields.year}}</option>
-                    </select>
-                    <p class="text-xs italic mt-1" style="color: var(--utility-text-gray)">Choosing a template overwrites current work.</p>
+        <div v-if="showPresetsModal" class="fixed inset-0 z-50">
+            <div class="absolute inset-0 bg-black/50" @click="closePresets()" aria-hidden="true"></div>
+            <div class="absolute inset-0 flex items-center justify-center p-4">
+                <div class="theme-panel rounded-lg shadow-xl max-w-2xl w-full max-h-96 flex flex-col" role="dialog" aria-modal="true" aria-label="Code 1 presets">
+                    <div class="theme-panel-header p-4 border-b flex justify-between items-center rounded-t-lg">
+                        <h2 class="text-lg font-semibold">Code 1 presets</h2>
+                        <button class="text-white/90 hover:text-white text-xl leading-none" @click="closePresets()" aria-label="Close">✕</button>
+                    </div>
+                    <div class="p-4 flex-1 overflow-y-auto">
+                        <div class="mb-6">
+                            <div class="flex justify-between items-center mb-2">
+                                <h3 class="font-medium">Save current Code 1</h3>
+                                <button @click="showAddPreset = !showAddPreset"
+                                        class="theme-control theme-control--accent px-3 py-1 rounded hover:bg-gray-600">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 inline mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+                                    </svg>
+                                    Save current
+                                </button>
+                            </div>
+                            <div v-if="showAddPreset" class="mb-4 p-3 rounded border" style="background: var(--muted-surface);">
+                                <div class="space-y-2">
+                                    <input v-model="newPresetName"
+                                           placeholder="Enter preset name..."
+                                           class="w-full px-3 py-2 border rounded"
+                                           @keyup.enter="saveCurrentAsPreset"
+                                           maxlength="50">
+                                    <textarea v-model="newPresetDescription"
+                                              placeholder="Enter optional description..."
+                                              class="w-full px-3 py-2 border rounded"
+                                              rows="2"
+                                              maxlength="200"></textarea>
+                                    <div class="flex gap-2">
+                                        <button @click="saveCurrentAsPreset"
+                                                class="theme-control theme-control--primary px-3 py-1 rounded hover:bg-gray-600">
+                                            Save preset
+                                        </button>
+                                        <button @click="cancelAddPreset"
+                                                class="theme-control px-3 py-1 rounded hover:bg-gray-600">
+                                            Cancel
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div>
+                            <h3 class="font-medium mb-2">Saved presets ({{ code1Presets.length }})</h3>
+                            <div v-if="code1Presets.length === 0" class="text-gray-500 italic text-center py-4">
+                                No Code 1 presets saved yet. Create or import a Code 1, then save it as a preset.
+                            </div>
+                            <div v-else class="space-y-2">
+                                <div v-for="preset in code1Presets" :key="preset.id"
+                                     class="border rounded p-3 hover:bg-gray-50">
+                                    <div v-if="editingPreset !== preset.id">
+                                        <div class="flex justify-between items-start">
+                                            <div class="flex-1">
+                                                <h4 class="font-medium text-blue-600 hover:text-blue-800 cursor-pointer"
+                                                    @click="loadPreset(preset)">
+                                                    {{ preset.name }}
+                                                </h4>
+                                                <p v-if="preset.description" class="text-sm text-gray-600 mt-1">
+                                                    {{ preset.description }}
+                                                </p>
+                                                <p class="text-xs text-gray-500 mt-1">
+                                                    Created: {{ formatDate(preset.created) }}
+                                                </p>
+                                            </div>
+                                            <div class="flex gap-1 ml-2">
+                                                <button @click="startEditPreset(preset)"
+                                                        class="text-gray-400 hover:text-blue-600 text-sm"
+                                                        title="Edit preset">
+                                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                                                    </svg>
+                                                </button>
+                                                <button @click="deletePreset(preset.id)"
+                                                        class="text-gray-400 hover:text-red-600 text-sm"
+                                                        title="Delete preset">
+                                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                                                    </svg>
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div v-else class="space-y-2">
+                                        <input v-model="editPresetName"
+                                               class="w-full px-2 py-1 border rounded"
+                                               @keyup.enter="savePresetEdit"
+                                               @keyup.escape="cancelEditPreset"
+                                               maxlength="50">
+                                        <textarea v-model="editPresetDescription"
+                                                  class="w-full px-2 py-1 border rounded"
+                                                  rows="2"
+                                                  @keyup.escape="cancelEditPreset"
+                                                  maxlength="200"></textarea>
+                                        <div class="flex gap-2">
+                                            <button @click="savePresetEdit"
+                                                    class="theme-control theme-control--primary px-2 py-1 text-sm rounded hover:bg-gray-600">
+                                                Save
+                                            </button>
+                                            <button @click="cancelEditPreset"
+                                                    class="theme-control px-2 py-1 text-sm rounded hover:bg-gray-600">
+                                                Cancel
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
                 </div>
-                <input ref="code1ImportFile" type="file" accept=".txt,.js,.json,.html,text/plain,application/javascript" class="hidden" @change="fileUploaded($event)">
-                <div class="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
-                    <button class="theme-control w-full px-3 py-2 rounded-sm text-sm transition-colors" @click="openImport">Import Code 1</button>
-                    <button class="theme-control w-full px-3 py-2 rounded-sm text-sm transition-colors" @click="exportCode">Export Code 1</button>
-                    <button class="theme-control w-full px-3 py-2 rounded-sm text-sm transition-colors" @click="copyCode">{{ clipboardText }}</button>
-                </div>
-                <div class="grid gap-2 lg:grid-cols-2">
-                    <button class="theme-control w-full px-3 py-2 rounded-sm text-sm transition-colors" @click="toggleAutosave()">{{localAutosaveEnabled ? "Disable autosave" : "Enable autosave"}}</button>
-                    <button class="theme-control w-full px-3 py-2 rounded-sm text-sm transition-colors text-left" @click="toggleThemeMode()">
-                        <span class="block text-[11px] uppercase tracking-wide opacity-80">Theme</span>
-                        <span class="block font-medium leading-tight">{{ getThemeDisplayName(currentTheme) }}</span>
-                    </button>
-                </div>
-                <a href="./index.html" class="theme-control theme-control--primary inline-flex w-full justify-center px-3 py-2 rounded-sm text-sm transition-colors">Code 2 Tool Here</a>
             </div>
         </div>
         <div v-if="showImportModal" class="fixed inset-0 z-50">
@@ -110,9 +237,154 @@ registerCode1Component('code1-toolbar', {
             if (!pk) return;
             if (confirm("This will overwrite your current work. Continue?")) {
                 const success = await this.$TCT.applyTemplate(pk);
-                if (success) { this.$globalData.dataVersion++; this.$globalData.selectedCandidate=0; this.$globalData.selectedElection=0; }
+                if (success) {
+                    this.selectedTemplatePk = String(pk);
+                    try { localStorage.setItem('code1_selectedTemplatePk', this.selectedTemplatePk); } catch (err) {}
+                    this.$globalData.dataVersion++;
+                    this.$globalData.selectedCandidate=0;
+                    this.$globalData.selectedElection=0;
+                } else {
+                    e.target.value = this.selectedTemplatePk;
+                }
+            } else {
+                e.target.value = this.selectedTemplatePk;
             }
-            e.target.value="";
+        },
+        clearSelectedTemplate(){
+            this.selectedTemplatePk = '';
+            try { localStorage.removeItem('code1_selectedTemplatePk'); } catch (err) {}
+        },
+        async ensurePresetsLoaded(){
+            if (!window.TCTDB) return;
+            try {
+                const all = await TCTDB.getAll('code1_presets');
+                this.code1Presets = (Array.isArray(all) ? all : []).slice().sort((a, b) => {
+                    return String(b.created || '').localeCompare(String(a.created || ''));
+                });
+            } catch (err) {
+                console.warn('Failed to load Code 1 presets:', err);
+                this.code1Presets = [];
+            }
+        },
+        async togglePresetsModal(){
+            this.showPresetsModal = !this.showPresetsModal;
+            if (this.showPresetsModal) {
+                await this.ensurePresetsLoaded();
+            } else {
+                this.cancelAddPreset();
+                this.cancelEditPreset();
+            }
+        },
+        closePresets(){
+            this.showPresetsModal = false;
+            this.cancelAddPreset();
+            this.cancelEditPreset();
+        },
+        async saveCurrentAsPreset(){
+            if (!this.newPresetName.trim()) {
+                alert('Please enter a preset name');
+                return;
+            }
+            const modData = this.$TCT.exportCode1();
+            if (!modData) {
+                alert('No Code 1 data to save.');
+                return;
+            }
+            const newPreset = {
+                id: Date.now().toString() + Math.random().toString(36).slice(2, 8),
+                name: this.newPresetName.trim(),
+                description: this.newPresetDescription.trim(),
+                modData: modData,
+                created: new Date().toISOString()
+            };
+            try {
+                if (!window.TCTDB) throw new Error('Storage is unavailable');
+                await TCTDB.set('code1_presets', undefined, newPreset);
+                this.code1Presets.unshift(newPreset);
+                this.cancelAddPreset();
+                alert(`Code 1 preset "${newPreset.name}" saved successfully!`);
+            } catch (err) {
+                console.error('Failed to save Code 1 preset:', err);
+                alert('Failed to save Code 1 preset. Storage may be full or unavailable.');
+            }
+        },
+        loadPreset(preset){
+            if (!preset || typeof preset.modData !== 'string' || !preset.modData.trim()) {
+                alert('Invalid preset data');
+                return;
+            }
+            if (!confirm(`Load Code 1 preset "${preset.name}"? This will replace your current Code 1.`)) return;
+            try {
+                if (!this.$TCT.loadCode1(preset.modData)) {
+                    alert('Failed to load preset. Check the console for details.');
+                    return;
+                }
+                this.clearSelectedTemplate();
+                this.$globalData.selectedCandidate = 0;
+                this.$globalData.selectedElection = 0;
+                this.$globalData.dataVersion++;
+                this.closePresets();
+                alert(`Code 1 preset "${preset.name}" loaded successfully!`);
+            } catch (err) {
+                console.error('Error loading Code 1 preset:', err);
+                alert('Failed to load preset: ' + (err && err.message ? err.message : err));
+            }
+        },
+        async deletePreset(presetId){
+            const preset = this.code1Presets.find(p => p.id === presetId);
+            if (!preset) return;
+            if (!confirm(`Are you sure you want to delete the Code 1 preset "${preset.name}"?`)) return;
+            try {
+                if (!window.TCTDB) throw new Error('Storage is unavailable');
+                await TCTDB.delete('code1_presets', presetId);
+                this.code1Presets = this.code1Presets.filter(p => p.id !== presetId);
+            } catch (err) {
+                console.error('Failed to delete Code 1 preset:', err);
+                alert('Failed to delete preset. Check the console for details.');
+            }
+        },
+        startEditPreset(preset){
+            this.editingPreset = preset.id;
+            this.editPresetName = preset.name;
+            this.editPresetDescription = preset.description || '';
+        },
+        async savePresetEdit(){
+            if (!this.editPresetName.trim()) {
+                alert('Please enter a preset name');
+                return;
+            }
+            const preset = this.code1Presets.find(p => p.id === this.editingPreset);
+            if (preset) {
+                const updated = {
+                    ...preset,
+                    name: this.editPresetName.trim(),
+                    description: this.editPresetDescription.trim()
+                };
+                try {
+                    if (!window.TCTDB) throw new Error('Storage is unavailable');
+                    await TCTDB.set('code1_presets', undefined, updated);
+                    const idx = this.code1Presets.findIndex(p => p.id === preset.id);
+                    if (idx !== -1) this.code1Presets.splice(idx, 1, updated);
+                } catch (err) {
+                    console.error('Failed to update Code 1 preset:', err);
+                    alert('Failed to update preset. Check the console for details.');
+                    return;
+                }
+            }
+            this.cancelEditPreset();
+        },
+        cancelEditPreset(){
+            this.editingPreset = null;
+            this.editPresetName = '';
+            this.editPresetDescription = '';
+        },
+        cancelAddPreset(){
+            this.showAddPreset = false;
+            this.newPresetName = '';
+            this.newPresetDescription = '';
+        },
+        formatDate(isoString){
+            try { return new Date(isoString).toLocaleDateString(); } catch (err) { return 'Unknown'; }
         },
         exportCode(){
             const code = this.$TCT.exportCode1();
@@ -133,13 +405,13 @@ registerCode1Component('code1-toolbar', {
                 const text = loadEvt?.target?.result;
                 if (typeof text !== 'string'){ alert('Error reading uploaded file!'); return; }
                 this.importText = text;
-                if (this.$TCT.loadCode1(text)){ this.showImportModal=false; this.$globalData.dataVersion++; alert('Import successful!'); } else { alert('Import failed. Check the console for details.'); }
+                if (this.$TCT.loadCode1(text)){ this.showImportModal=false; this.clearSelectedTemplate(); this.$globalData.dataVersion++; alert('Import successful!'); } else { alert('Import failed. Check the console for details.'); }
             };
             reader.onerror = ()=> alert('Error reading uploaded file!');
             reader.readAsText(file,'UTF-8');
         },
         doImport(){
-            if (this.$TCT.loadCode1(this.importText)){ this.showImportModal=false; this.$globalData.dataVersion++; alert("Import successful!"); } else { alert("Import failed. Check the console for details."); }
+            if (this.$TCT.loadCode1(this.importText)){ this.showImportModal=false; this.clearSelectedTemplate(); this.$globalData.dataVersion++; alert("Import successful!"); } else { alert("Import failed. Check the console for details."); }
         }
     }
 });

@@ -934,6 +934,11 @@
             color: rgba(255, 255, 255, 0.95);
         }
 
+        .theme-panel-header button.theme-control,
+        .theme-panel-header button.theme-control:hover {
+            color: var(--control-text);
+        }
+
         /* changelog modal body (see js/changelog.js) */
         .changelog-body h1 {
             font-size: 1.5rem;
@@ -1027,6 +1032,267 @@
                 justify-content: center;
             }
         }
+
+        /* Code 1 preview-first workspace */
+        html,
+        body {
+            height: 100%;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100%;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .theme-app-header,
+        .theme-app-footer {
+            flex: 0 0 auto;
+        }
+
+        #app.code1-app {
+            flex: 1 1 auto;
+            min-height: 0;
+            width: 100%;
+            max-width: none;
+            margin: 0;
+            display: flex !important;
+        }
+
+        #editor {
+            flex: 1 1 auto;
+            display: flex;
+            width: 100%;
+            min-width: 0;
+            min-height: 0;
+            height: auto;
+        }
+
+        #editor > .code1-workspace {
+            flex: 1 1 auto;
+        }
+
+        .code1-workspace {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            min-height: 0;
+            overflow: hidden;
+            background: var(--app-editor-bg);
+        }
+
+        .code1-preview-stage {
+            position: absolute;
+            inset: 0;
+            overflow-x: hidden;
+            overflow-y: scroll;
+            scrollbar-gutter: stable;
+            background: var(--app-editor-bg);
+        }
+
+        .code1-preview-frame {
+            position: relative;
+            margin: 0 auto 24px;
+        }
+
+        .code1-preview-canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            transform-origin: top left;
+            overflow: hidden;
+        }
+
+        .code1-panel-toggle {
+            position: absolute;
+            top: 12px;
+            left: 0;
+            z-index: 20;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 12px 8px 10px;
+            border-left: 0;
+            border-radius: 0 4px 4px 0;
+            font-size: 13px;
+            font-weight: 600;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+        }
+
+        .code1-controls-panel {
+            position: absolute;
+            top: 0;
+            left: 0;
+            bottom: 0;
+            z-index: 30;
+            width: min(860px, 100%);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            border: 1px solid var(--toolbar-panel-border);
+            border-left: 0;
+            border-radius: 0 10px 10px 0;
+            background: var(--app-editor-bg);
+            color: var(--app-text);
+            box-shadow: 0 18px 45px rgba(0, 0, 0, 0.3);
+            visibility: hidden;
+            transform: translateX(-100%);
+            transition: transform 0.22s ease, visibility 0.22s;
+            pointer-events: none;
+        }
+
+        .code1-controls-panel.is-open {
+            visibility: visible;
+            transform: none;
+            pointer-events: auto;
+        }
+
+        .code1-panel-header {
+            flex: 0 0 auto;
+            padding: 10px 14px;
+            border-radius: 0;
+        }
+
+        .code1-panel-header h2 {
+            margin: 0;
+            font-size: 14px;
+            font-weight: 700;
+        }
+
+        .code1-panel-hide {
+            padding: 3px 9px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .code1-panel-tabs {
+            flex: 0 0 auto;
+            display: flex;
+            gap: 4px;
+            padding: 8px 12px 0;
+            overflow-x: auto;
+            overflow-y: hidden;
+            scrollbar-width: none;
+            border-bottom: 1px solid var(--toolbar-panel-border);
+            background: var(--app-editor-bg);
+        }
+
+        .code1-panel-tabs::-webkit-scrollbar {
+            display: none;
+        }
+
+        .code1-panel-tab {
+            flex: 0 0 auto;
+            padding: 7px 11px;
+            border: 1px solid transparent;
+            border-bottom: none;
+            border-radius: 6px 6px 0 0;
+            background: transparent;
+            color: var(--app-text);
+            font-size: 13px;
+            font-weight: 600;
+            white-space: nowrap;
+            opacity: 0.72;
+            cursor: pointer;
+        }
+
+        .code1-panel-tab:hover {
+            opacity: 1;
+            background: var(--muted-surface);
+        }
+
+        .code1-panel-tab.is-active {
+            opacity: 1;
+            background: var(--toolbar-panel-bg);
+            border-color: var(--toolbar-panel-border);
+            margin-bottom: -1px;
+        }
+
+        .code1-controls-content {
+            flex: 1 1 auto;
+            min-height: 0;
+            overflow-y: auto;
+            padding: 16px;
+        }
+
+        .code1-controls-content > * {
+            margin-left: 0 !important;
+            margin-right: 0 !important;
+            margin-bottom: 0 !important;
+        }
+
+        /* Classic sidebar layout (alternative to preview-first) */
+        body.code1-classic-layout-active {
+            display: block;
+            height: auto;
+            min-height: 100%;
+            overflow-x: hidden;
+            overflow-y: auto;
+        }
+
+        body.code1-classic-layout-active #app.code1-app {
+            display: block !important;
+            flex: none;
+            min-height: 0;
+        }
+
+        body.code1-classic-layout-active #editor {
+            display: block;
+            height: auto;
+            min-height: 0;
+        }
+
+        #editor > .code1-classic-layout {
+            flex: 1 1 auto;
+            display: flex;
+            flex-direction: column;
+            width: 100%;
+            min-height: 0;
+            background: var(--app-bg);
+        }
+
+        .code1-classic-sidebar {
+            flex: 0 0 auto;
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            padding: 16px;
+            background: var(--app-panel-bg);
+        }
+
+        .code1-classic-sidebar > * {
+            margin-left: 0 !important;
+            margin-right: 0 !important;
+            margin-bottom: 0 !important;
+        }
+
+        .code1-classic-main {
+            flex: 1 1 auto;
+            width: 100%;
+            min-width: 0;
+            padding: 16px;
+            background: var(--app-editor-bg);
+        }
+
+        @media (min-width: 768px) {
+            #editor > .code1-classic-layout {
+                flex-direction: row;
+                align-items: flex-start;
+            }
+
+            .code1-classic-sidebar {
+                flex: 0 0 25%;
+                width: 25%;
+            }
+
+            .code1-classic-main {
+                width: auto;
+            }
+        }
     </style>
 </head>
 
@@ -1036,12 +1302,8 @@
         <div>Jet's TCT Mod Tool (Code 1)</div>
     </div>
 
-    <div id="app" class="bg-gray-200 w-auto flex flex-col md:flex-row mx-auto">
-        <div class="sm:w-1/3 md:w-1/4 mx-auto" id="pickers">
-            <code1-toolbar></code1-toolbar>
-            <code1-mode-picker></code1-mode-picker>
-        </div>
-        <div class="bg-gray-100 sm:2/3 md:w-4/5" id="editor">
+    <div id="app" class="code1-app">
+        <div id="editor">
             <code1-editor></code1-editor>
         </div>
     </div>

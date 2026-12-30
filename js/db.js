@@ -1,5 +1,5 @@
 const DB_NAME = 'tct_mod_tool_db';
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 
 let _db = null;
 let _dbOpenPromise = null;
@@ -25,6 +25,9 @@ function openTCTDB() {
             }
             if (!db.objectStoreNames.contains('presets')) {
                 db.createObjectStore('presets', { keyPath: 'id' });
+            }
+            if (!db.objectStoreNames.contains('code1_presets')) {
+                db.createObjectStore('code1_presets', { keyPath: 'id' });
             }
         };
 

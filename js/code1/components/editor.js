@@ -27,69 +27,284 @@ registerCode1Component('shadow-wrapper', {
 
 registerCode1Component('code1-editor', {
     template: `
-    <div class="flex flex-col h-full p-4 overflow-y-auto" style="background: var(--app-editor-bg)">
-        <div class="flex justify-end items-center mb-4">
-            <button @click="toggleWide" class="theme-control px-3 py-2 rounded text-sm font-medium">
-                {{ wideMode ? 'Split view' : 'Wide preview' }}
-            </button>
-        </div>
-
-        <div :class="wideMode ? 'flex flex-col gap-6' : 'grid grid-cols-1 xl:grid-cols-2 gap-6'">
-            <!-- Left Side: Controls -->
-            <div class="space-y-6">
-                <div class="theme-panel p-4 rounded-lg shadow border">
-                    <h2 class="text-xl font-semibold mb-3" style="color: var(--app-text)">Settings</h2>
-                    <div class="space-y-4">
-                        <div v-if="$globalData.mode === 'ELECTION'">
-                            <election-editor></election-editor>
+    <div v-if="layoutMode === 'classic'" class="code1-classic-layout">
+        <aside class="code1-classic-sidebar">
+            <code1-toolbar></code1-toolbar>
+            <code1-mode-picker></code1-mode-picker>
+        </aside>
+        <main class="code1-classic-main">
+            <div class="flex flex-wrap justify-end items-center gap-2 mb-4">
+                <button @click="setLayoutMode('preview')" class="theme-control px-3 py-2 rounded text-sm font-medium">Preview-first layout</button>
+                <button @click="toggleWide" class="theme-control px-3 py-2 rounded text-sm font-medium">
+                    {{ wideMode ? 'Split view' : 'Wide preview' }}
+                </button>
+            </div>
+            <div :class="wideMode ? 'flex flex-col gap-6' : 'grid grid-cols-1 xl:grid-cols-2 gap-6'">
+                <div class="space-y-6">
+                    <div class="theme-panel p-4 rounded-lg shadow border">
+                        <h2 class="text-xl font-semibold mb-3" style="color: var(--app-text)">Settings</h2>
+                        <div class="space-y-4">
+                            <div v-if="$globalData.mode === 'ELECTION'">
+                                <election-editor></election-editor>
+                            </div>
+                            <div v-if="$globalData.mode === 'CANDIDATE'">
+                                <candidate-editor></candidate-editor>
+                            </div>
+                            <div v-if="$globalData.mode === 'RUNNING_MATE'">
+                                <running-mate-editor></running-mate-editor>
+                            </div>
+                            <div v-if="$globalData.mode === 'THEME'">
+                                <theme-editor></theme-editor>
+                            </div>
+                            <div v-if="$globalData.mode === 'MOD_BOX'">
+                                <mod-box-editor></mod-box-editor>
+                            </div>
+                            <div v-if="$globalData.mode === 'SETTINGS'">
+                                <settings-editor></settings-editor>
+                            </div>
                         </div>
-                        <div v-if="$globalData.mode === 'CANDIDATE'">
-                            <candidate-editor></candidate-editor>
-                        </div>
-                        <div v-if="$globalData.mode === 'RUNNING_MATE'">
-                            <running-mate-editor></running-mate-editor>
-                        </div>
-                        <div v-if="$globalData.mode === 'THEME'">
-                            <theme-editor></theme-editor>
-                        </div>
-                        <div v-if="$globalData.mode === 'MOD_BOX'">
-                            <mod-box-editor></mod-box-editor>
-                        </div>
-                        <div v-if="$globalData.mode === 'SETTINGS'">
-                            <settings-editor></settings-editor>
+                    </div>
+                </div>
+                <div :class="wideMode ? '' : 'sticky top-4'">
+                    <div class="theme-panel p-4 rounded-lg shadow border">
+                        <h2 class="text-xl font-semibold mb-3" style="color: var(--app-text)">Live preview</h2>
+                        <div class="preview-container overflow-x-auto">
+                            <shadow-wrapper ref="shadow">
+                                <tct-preview></tct-preview>
+                            </shadow-wrapper>
                         </div>
                     </div>
                 </div>
             </div>
-
-            <!-- Right Side: Preview -->
-            <div :class="wideMode ? '' : 'sticky top-4'">
-                <div class="theme-panel p-4 rounded-lg shadow border">
-                    <h2 class="text-xl font-semibold mb-3" style="color: var(--app-text)">Live preview</h2>
-                    <div class="preview-container overflow-x-auto">
-                        <shadow-wrapper>
-                            <tct-preview :wide="wideMode"></tct-preview>
-                        </shadow-wrapper>
-                    </div>
+        </main>
+    </div>
+    <div v-else class="code1-workspace">
+        <div class="code1-preview-stage" ref="stage">
+            <div class="code1-preview-frame" :style="previewFrameStyle">
+                <div class="code1-preview-canvas" :style="previewCanvasStyle">
+                    <shadow-wrapper ref="shadow">
+                        <tct-preview></tct-preview>
+                    </shadow-wrapper>
                 </div>
             </div>
         </div>
+
+        <button v-if="!controlsOpen" @click="controlsOpen = true" class="code1-panel-toggle theme-control theme-control--primary" aria-label="Open settings panel">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+            <span>Settings</span>
+        </button>
+
+        <aside class="code1-controls-panel" :class="{ 'is-open': controlsOpen }" :aria-hidden="controlsOpen ? 'false' : 'true'" aria-label="Editor settings">
+            <div class="theme-panel-header code1-panel-header">
+                <h2>Settings</h2>
+                <button @click="controlsOpen = false" class="theme-control code1-panel-hide">Hide</button>
+            </div>
+            <div class="code1-panel-tabs" role="tablist" aria-label="Settings sections">
+                <button v-for="tab in tabs" :key="tab.id"
+                    @click="selectTab(tab)"
+                    :class="['code1-panel-tab', { 'is-active': activeTab === tab.id }]"
+                    role="tab"
+                    :aria-selected="activeTab === tab.id ? 'true' : 'false'"
+                >{{ tab.label }}</button>
+            </div>
+            <div class="code1-controls-content">
+                <div v-if="activeTab === 'TOOLS'" class="theme-panel p-4 rounded-lg shadow border">
+                    <div class="mb-4 pb-4 border-b">
+                        <p class="text-xs tracking-wide mb-2" style="color: var(--utility-text-gray)">Editor layout</p>
+                        <div class="grid grid-cols-2 gap-2">
+                            <button @click="setLayoutMode('preview')" :class="['w-full px-3 py-2 rounded-sm text-sm font-medium transition', layoutMode === 'preview' ? 'theme-control--primary' : 'theme-control']">Preview-first</button>
+                            <button @click="setLayoutMode('classic')" :class="['w-full px-3 py-2 rounded-sm text-sm font-medium transition', layoutMode === 'classic' ? 'theme-control--primary' : 'theme-control']">Classic sidebar</button>
+                        </div>
+                        <p class="text-xs italic mt-1" style="color: var(--utility-text-gray)">Classic adds the sidebar and stacked editor, which works better on mobile.</p>
+                    </div>
+                    <code1-toolbar></code1-toolbar>
+                </div>
+                <div v-if="activeTab === 'ELECTION'" class="theme-panel p-4 rounded-lg shadow border">
+                    <election-editor></election-editor>
+                </div>
+                <div v-if="activeTab === 'CANDIDATE'" class="theme-panel p-4 rounded-lg shadow border">
+                    <candidate-editor></candidate-editor>
+                </div>
+                <div v-if="activeTab === 'RUNNING_MATE'" class="theme-panel p-4 rounded-lg shadow border">
+                    <running-mate-editor></running-mate-editor>
+                </div>
+                <div v-if="activeTab === 'THEME'" class="theme-panel p-4 rounded-lg shadow border">
+                    <theme-editor></theme-editor>
+                </div>
+                <div v-if="activeTab === 'MOD_BOX'" class="theme-panel p-4 rounded-lg shadow border">
+                    <mod-box-editor></mod-box-editor>
+                </div>
+                <div v-if="activeTab === 'SETTINGS'" class="theme-panel p-4 rounded-lg shadow border">
+                    <settings-editor></settings-editor>
+                </div>
+            </div>
+        </aside>
     </div>
     `,
     data() {
+        let savedLayout = 'preview';
+        try {
+            if (localStorage.getItem('code1_layoutMode') === 'classic') savedLayout = 'classic';
+        } catch (e) {}
         return {
-            wideMode: false
+            layoutMode: savedLayout,
+            wideMode: false,
+            controlsOpen: false,
+            activeTab: 'TOOLS',
+            tabs: [
+                { id: 'TOOLS', label: 'Tools' },
+                { id: 'ELECTION', label: 'Election' },
+                { id: 'CANDIDATE', label: 'Candidates' },
+                { id: 'RUNNING_MATE', label: 'Running mates' },
+                { id: 'THEME', label: 'Theme' },
+                { id: 'MOD_BOX', label: 'Modbox' },
+                { id: 'SETTINGS', label: 'Global params' }
+            ],
+            stageWidth: 0,
+            previewNaturalHeight: 800
         };
     },
+    watch: {
+        layoutMode(mode) {
+            this.applyLayoutClass();
+            try { localStorage.setItem('code1_layoutMode', mode); } catch (e) {}
+            this.$nextTick(() => {
+                if (mode === 'preview') {
+                    this.setupPreviewObservers();
+                } else {
+                    this.teardownPreviewObservers();
+                }
+            });
+        },
+        '$globalData.mode'(mode) {
+            if (this.tabs.some(t => t.id === mode)) this.activeTab = mode;
+        }
+    },
+    computed: {
+        previewScale() {
+            if (!this.stageWidth) return 1;
+            return Math.min(1, Math.max(0.2, this.stageWidth / 1024));
+        },
+        previewCanvasWidth() {
+            if (!this.stageWidth || this.previewScale === 1) return Math.max(1024, this.stageWidth || 0);
+            return this.stageWidth / this.previewScale;
+        },
+        previewFrameStyle() {
+            const scale = this.previewScale;
+            const width = this.previewCanvasWidth * scale;
+            return {
+                width: `${width}px`,
+                height: `${this.previewNaturalHeight * scale}px`
+            };
+        },
+        previewCanvasStyle() {
+            const scale = this.previewScale;
+            return {
+                width: `${this.previewCanvasWidth}px`,
+                transform: scale === 1 ? 'none' : `scale(${scale})`
+            };
+        }
+    },
+    mounted() {
+        this.applyLayoutClass();
+        if (this.layoutMode === 'preview') {
+            this.$nextTick(() => this.setupPreviewObservers());
+        }
+        window.addEventListener('resize', this.handleWindowResize);
+    },
+    beforeUnmount() {
+        window.removeEventListener('resize', this.handleWindowResize);
+        document.body.classList.remove('code1-classic-layout-active');
+        this.teardownPreviewObservers();
+    },
     methods: {
+        applyLayoutClass() {
+            document.body.classList.toggle('code1-classic-layout-active', this.layoutMode === 'classic');
+        },
+        setLayoutMode(mode) {
+            if (this.layoutMode === mode) return;
+            this.layoutMode = mode;
+        },
         toggleWide() {
             this.wideMode = !this.wideMode;
+        },
+        selectTab(tab) {
+            this.activeTab = tab.id;
+            if (tab.id !== 'TOOLS') this.$globalData.mode = tab.id;
+        },
+        teardownPreviewObservers() {
+            if (this._previewRetry) {
+                clearTimeout(this._previewRetry);
+                this._previewRetry = null;
+            }
+            if (this._stageObserver) {
+                this._stageObserver.disconnect();
+                this._stageObserver = null;
+            }
+            if (this._previewObserver) {
+                this._previewObserver.disconnect();
+                this._previewObserver = null;
+            }
+            this._previewBase = null;
+        },
+        handleWindowResize() {
+            this.measureStage();
+        },
+        measureStage() {
+            const stage = this.$refs.stage;
+            if (!stage) return;
+            const rect = stage.getBoundingClientRect();
+            const width = stage.clientWidth || rect.width;
+            if (Math.abs(width - this.stageWidth) > 0.5) this.stageWidth = width;
+        },
+        measurePreviewHeight() {
+            const base = this._previewBase;
+            if (!base) return;
+            const height = base.offsetHeight;
+            if (height > 0 && Math.abs(height - this.previewNaturalHeight) > 0.5) {
+                this.previewNaturalHeight = height;
+            }
+        },
+        setupPreviewObservers() {
+            if (this._previewRetry) {
+                clearTimeout(this._previewRetry);
+                this._previewRetry = null;
+            }
+            if (this._stageObserver) {
+                this._stageObserver.disconnect();
+                this._stageObserver = null;
+            }
+
+            const stage = this.$refs.stage;
+            if (stage) {
+                this.measureStage();
+                if (window.ResizeObserver) {
+                    this._stageObserver = new ResizeObserver(() => this.measureStage());
+                    this._stageObserver.observe(stage);
+                }
+            }
+
+            const shadow = this.$refs.shadow;
+            const host = shadow && shadow.$refs && shadow.$refs.shadowHost;
+            const shadowRoot = host && host.shadowRoot;
+            const base = shadowRoot && shadowRoot.querySelector('.base');
+            if (!base) {
+                this._previewRetry = setTimeout(() => this.setupPreviewObservers(), 100);
+                return;
+            }
+
+            this._previewBase = base;
+            this.measurePreviewHeight();
+            if (window.ResizeObserver) {
+                if (this._previewObserver) this._previewObserver.disconnect();
+                this._previewObserver = new ResizeObserver(() => this.measurePreviewHeight());
+                this._previewObserver.observe(base);
+            }
         }
     }
 });
 
 registerCode1Component('tct-preview', {
-    props: ['wide'],
     template: `
     <div class="base" :style="baseStyle">
         <div class="container" :style="containerStyle">
