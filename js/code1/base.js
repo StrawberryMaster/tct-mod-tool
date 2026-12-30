@@ -540,14 +540,34 @@ applyTheme(theme);
 
         const elementStyles = {};
         const elementAttributes = {};
+        const elementDatasets = {};
+        const elementClassLists = {};
+        const elementParents = {};
         let capturedStyleText = "";
 
         // helper mock element generator
         const createMockElement = (id) => {
             if (!elementStyles[id]) elementStyles[id] = {};
             if (!elementAttributes[id]) elementAttributes[id] = {};
+            const styleTarget = elementStyles[id];
+            if (typeof styleTarget.setProperty !== 'function') {
+                Object.defineProperties(styleTarget, {
+                    setProperty: {
+                        value(name, value) { this[name] = value; },
+                        enumerable: false
+                    },
+                    removeProperty: {
+                        value(name) { delete this[name]; },
+                        enumerable: false
+                    },
+                    getPropertyValue: {
+                        value(name) { return this[name] == null ? '' : this[name]; },
+                        enumerable: false
+                    }
+                });
+            }
             return {
-                style: new Proxy(elementStyles[id], {
+                style: new Proxy(styleTarget, {
                     set(target, prop, value) {
                         target[prop] = value;
                         return true;
@@ -555,15 +575,76 @@ applyTheme(theme);
                 }),
                 get textContent() { return capturedStyleText; },
                 set textContent(val) { capturedStyleText = val; },
+                get innerHTML() { return elementAttributes[id].innerHTML || ""; },
+                set innerHTML(val) { elementAttributes[id].innerHTML = val; },
+                get outerHTML() { return elementAttributes[id].outerHTML || ""; },
+                set outerHTML(val) { elementAttributes[id].outerHTML = val; },
                 get src() { return elementAttributes[id].src || ""; },
                 set src(val) { elementAttributes[id].src = val; },
                 get background() { return elementAttributes[id].background || ""; },
                 set background(val) { elementAttributes[id].background = val; },
+                get dataset() {
+                    if (!elementDatasets[id]) elementDatasets[id] = {};
+                    return elementDatasets[id];
+                },
+                get classList() {
+                    if (!elementClassLists[id]) {
+                        elementClassLists[id] = {
+                            add() {},
+                            remove() {},
+                            toggle() { return false; },
+                            contains() { return false; },
+                            replace() {}
+                        };
+                    }
+                    return elementClassLists[id];
+                },
+                get parentNode() {
+                    if (!elementParents[id]) elementParents[id] = createMockElement('parent-of-' + id);
+                    return elementParents[id];
+                },
+                get parentElement() { return this.parentNode; },
+                get firstChild() { return null; },
+                get lastChild() { return null; },
+                get firstElementChild() { return null; },
+                get lastElementChild() { return null; },
+                get nextSibling() { return null; },
+                get previousSibling() { return null; },
+                get nextElementSibling() { return null; },
+                get previousElementSibling() { return null; },
+                get children() { return []; },
+                get childNodes() { return []; },
+                get ownerDocument() { return mockDocument; },
+                getAttribute(attr) { return elementAttributes[id][attr] ?? null; },
                 setAttribute(attr, val) { elementAttributes[id][attr] = val; },
-                appendChild() {},
-                removeChild() {},
+                removeAttribute(attr) { delete elementAttributes[id][attr]; },
+                hasAttribute(attr) { return Object.prototype.hasOwnProperty.call(elementAttributes[id], attr); },
+                appendChild(child) { return child || createMockElement('child'); },
+                insertBefore(newNode, refNode) { return newNode || refNode || createMockElement('child'); },
+                replaceChild(newNode, oldNode) { return oldNode || newNode; },
+                removeChild(child) { return child || createMockElement('child'); },
+                prepend(...nodes) { return nodes[0]; },
+                append(...nodes) { return nodes[0]; },
+                before() {},
+                after() {},
+                remove() {},
+                cloneNode() { return createMockElement(id); },
+                addEventListener() {},
+                removeEventListener() {},
+                dispatchEvent() { return true; },
+                click() {},
+                focus() {},
+                blur() {},
+                scrollIntoView() {},
                 querySelector() { return createMockElement('generic-child'); },
-                querySelectorAll() { return [createMockElement('generic-child')]; }
+                querySelectorAll() { return [createMockElement('generic-child')]; },
+                getElementsByClassName(cls) { return [createMockElement(cls)]; },
+                getElementsByTagName(tag) { return [createMockElement(tag)]; },
+                closest() { return null; },
+                matches() { return false; },
+                getBoundingClientRect() {
+                    return { top: 0, left: 0, right: 0, bottom: 0, width: 0, height: 0, x: 0, y: 0, toJSON() { return this; } };
+                }
             };
         };
 
@@ -572,18 +653,39 @@ applyTheme(theme);
             querySelectorAll(sel) { return [createMockElement(sel)]; },
             getElementById(id) { return createMockElement(id); },
             getElementsByClassName(cls) { return [createMockElement(cls)]; },
+            getElementsByTagName(tag) { return [createMockElement(tag)]; },
+            getElementsByName(name) { return [createMockElement(name)]; },
             createElement(tag) { return createMockElement(tag); },
             createTextNode() { return createMockElement('text'); },
+            createDocumentFragment() { return createMockElement('fragment'); },
+            createEvent() { return { initEvent() {}, initCustomEvent() {} }; },
             head: createMockElement('head'),
             body: createMockElement('body'),
-            addEventListener() {}
+            documentElement: createMockElement('html'),
+            cookie: "",
+            readyState: "complete",
+            title: "",
+            addEventListener() {},
+            removeEventListener() {},
+            dispatchEvent() { return true; }
         };
 
+        let mockTimerId = 1;
         const mockWindow = {
-            setInterval() {},
-            setTimeout() {},
+            setInterval() { return mockTimerId++; },
+            setTimeout() { return mockTimerId++; },
+            clearInterval() {},
+            clearTimeout() {},
+            requestAnimationFrame() { return mockTimerId++; },
+            cancelAnimationFrame() {},
             addEventListener() {},
-            document: mockDocument
+            removeEventListener() {},
+            getComputedStyle(el) { return el && el.style ? el.style : {}; },
+            document: mockDocument,
+            location: { href: "", hostname: "", pathname: "", search: "", hash: "" },
+            navigator: { userAgent: "" },
+            innerWidth: 1280,
+            innerHeight: 800
         };
 
         const mockJQuery = function(sel) {

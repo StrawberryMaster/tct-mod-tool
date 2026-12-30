@@ -331,8 +331,11 @@ registerCode1Component('candidate-editor', {
 
             <div class="grid grid-cols-2 gap-4">
                 <div>
-                    <label class="block text-sm font-medium text-gray-700">Candidate score</label>
-                    <input v-model.number="currentCand.fields.candidate_score" type="number" step="0.1" class="mt-1 block w-full rounded border-gray-300">
+                    <div class="flex items-center gap-1">
+                        <label class="block text-sm font-medium text-gray-700">Priority</label>
+                        <span class="inline-flex items-center justify-center w-4 h-4 rounded-full bg-gray-300 text-gray-700 text-[10px] font-bold cursor-help select-none" title="Sets the display order on the overall results screen (tracking polls, election night, and final results). Lower numbers come first: a candidate with priority 3 will always appear below a candidate with priority 1, even if they have more EVs or popular votes." aria-label="What is priority?">?</span>
+                    </div>
+                    <input v-model.number="currentCand.fields.priority" type="number" step="1" class="mt-1 block w-full rounded border-gray-300">
                 </div>
                 <div>
                     <label class="block text-sm font-medium text-gray-700">Is playable?</label>
@@ -527,8 +530,11 @@ registerCode1Component('running-mate-editor', {
                         </div>
                     </div>
                     <div>
-                        <label class="block text-sm font-medium text-gray-700">Candidate score</label>
-                        <input v-model.number="rmCandidate.fields.candidate_score" type="number" step="0.1" class="mt-1 block w-full rounded border-gray-300">
+                        <div class="flex items-center gap-1">
+                            <label class="block text-sm font-medium text-gray-700">Priority</label>
+                            <span class="inline-flex items-center justify-center w-4 h-4 rounded-full bg-gray-300 text-gray-700 text-[10px] font-bold cursor-help select-none" title="Sets the display order on the overall results screen (tracking polls, election night, and final results). Lower numbers come first: a candidate with priority 3 will always appear below a candidate with priority 1, even if they have more EVs or popular votes." aria-label="What is priority?">?</span>
+                        </div>
+                        <input v-model.number="rmCandidate.fields.priority" type="number" step="1" class="mt-1 block w-full rounded border-gray-300">
                     </div>
                 </div>
                 <div>
