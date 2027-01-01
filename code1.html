@@ -1017,6 +1017,166 @@
             background: var(--control-primary-hover);
         }
 
+        /* Rich text editor stuff */
+        .code1-rte {
+            margin-top: 0.25rem;
+        }
+
+        .code1-rte-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+            margin-bottom: 0.25rem;
+            min-height: 1.75rem;
+        }
+
+        .code1-rte-hint {
+            font-size: 0.7rem;
+            color: var(--utility-text-gray, var(--app-text));
+            opacity: 0.75;
+        }
+
+        .code1-rte-toolbar {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 0.2rem;
+        }
+
+        .code1-rte-btn {
+            min-width: 1.7rem;
+            height: 1.7rem;
+            padding: 0 0.4rem;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid var(--toolbar-panel-border, var(--border-color));
+            border-radius: 0.25rem;
+            background: var(--control-bg);
+            color: var(--control-text);
+            font-size: 0.75rem;
+            line-height: 1;
+        }
+
+        .code1-rte-btn:hover:not(:disabled) {
+            background: var(--control-bg-hover);
+        }
+
+        .code1-rte-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .code1-rte-modes {
+            display: inline-flex;
+            align-items: center;
+            margin-left: auto;
+            border: 1px solid var(--border-color);
+            border-radius: 0.25rem;
+            overflow: hidden;
+        }
+
+        .code1-rte-mode-btn {
+            padding: 0.2rem 0.5rem;
+            background: var(--muted-surface);
+            color: var(--app-text);
+            font-size: 0.7rem;
+            line-height: 1rem;
+            border: 0;
+        }
+
+        .code1-rte-mode-btn + .code1-rte-mode-btn {
+            border-left: 1px solid var(--border-color);
+        }
+
+        .code1-rte-mode-btn:hover {
+            filter: brightness(0.95);
+        }
+
+        .code1-rte-mode-btn.is-active {
+            background: var(--control-primary-bg);
+            color: var(--control-primary-text);
+        }
+
+        .code1-rte.is-disabled textarea,
+        .code1-rte-editor[contenteditable="false"] {
+            opacity: 0.65;
+            cursor: not-allowed;
+        }
+
+        .code1-rte-editor {
+            display: block;
+            width: 100%;
+            padding: 0.5rem 0.75rem;
+            border: 1px solid var(--utility-input-border, var(--border-color));
+            border-radius: 0.25rem;
+            background: var(--utility-input-bg, var(--input-bg));
+            color: var(--utility-input-text, var(--app-text));
+            font-size: 0.875rem;
+            line-height: 1.45;
+            overflow-y: auto;
+            box-shadow: var(--utility-shadow, 0 1px 2px rgba(0, 0, 0, 0.05));
+        }
+
+        .code1-rte-editor:focus {
+            outline: 2px solid var(--utility-input-focus, var(--accent-blue, #2563eb));
+            outline-offset: 1px;
+        }
+
+        .code1-rte-editor:empty::before {
+            content: attr(data-placeholder);
+            color: var(--utility-input-placeholder, #6b7280);
+            pointer-events: none;
+        }
+
+        .code1-rte-editor p {
+            margin: 0 0 0.5rem;
+        }
+
+        .code1-rte-editor p:last-child {
+            margin-bottom: 0;
+        }
+
+        .code1-rte-editor h1,
+        .code1-rte-editor h2,
+        .code1-rte-editor h3,
+        .code1-rte-editor h4 {
+            font-weight: 700;
+            line-height: 1.25;
+            margin: 0.5rem 0 0.35rem;
+        }
+
+        .code1-rte-editor h1 { font-size: 1.25rem; }
+        .code1-rte-editor h2 { font-size: 1.125rem; }
+        .code1-rte-editor h3 { font-size: 1rem; }
+        .code1-rte-editor h4 { font-size: 0.95rem; }
+
+        .code1-rte-editor ul {
+            list-style: disc;
+            padding-left: 1.25rem;
+            margin: 0.4rem 0;
+        }
+
+        .code1-rte-editor ol {
+            list-style: decimal;
+            padding-left: 1.25rem;
+            margin: 0.4rem 0;
+        }
+
+        .code1-rte-editor a {
+            color: var(--accent-blue, #2563eb);
+            text-decoration: underline;
+        }
+
+        .code1-rte-editor blockquote {
+            border-left: 3px solid var(--border-color);
+            margin: 0.5rem 0;
+            padding-left: 0.75rem;
+            opacity: 0.85;
+        }
+
         @media (max-width: 640px) {
             .theme-app-footer {
                 font-size: 0.85rem;
@@ -1318,6 +1478,7 @@
     <script src="./js/autosave.js"></script>
     <script src="js/base.js"></script>
     <script src="js/code1/base.js"></script>
+    <script src="js/code1/components/richText.js"></script>
     <script src="js/code1/components/pickers.js"></script>
     <script src="js/code1/components/editor.js"></script>
     <script src="js/code1/vueInit.js"></script>

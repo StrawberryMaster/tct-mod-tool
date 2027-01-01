@@ -11,6 +11,9 @@ const longDescriptionFieldMethods = {
     },
     onLongDescriptionInput(fields, key, event) {
         fields[key] = TCTCode1Data.updateLongDescriptionText(fields[key], event.target.value);
+    },
+    onLongDescriptionValue(fields, key, value) {
+        fields[key] = TCTCode1Data.updateLongDescriptionText(fields[key], value);
     }
 };
 
@@ -62,7 +65,7 @@ registerCode1Component('code1-toolbar', {
                 <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 inline mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 19a2 2 0 01-2-2V7a2 2 0 012-2h4l2 2h4a2 2 0 012 2v1M5 19h14a2 2 0 002-2v-5a2 2 0 00-2-2H9a2 2 0 00-2 2v5a2 2 0 01-2 2z" />
                 </svg>
-                Mod presets ({{ code1Presets.length }})
+                Code 1 presets ({{ code1Presets.length }})
             </button>
             <div class="grid grid-cols-2 gap-2">
                 <button class="theme-control w-full px-3 py-2 rounded-sm text-sm transition-colors" @click="toggleAutosave()">{{localAutosaveEnabled ? "Disable autosave" : "Enable autosave"}}</button>
@@ -477,11 +480,14 @@ registerCode1Component('election-editor', {
                         <span>Scroll box</span>
                     </label>
                 </div>
-                <textarea :value="longDescriptionText(election.fields.summary)" @input="onLongDescriptionInput(election.fields, 'summary', $event)" rows="5" class="mt-1 block w-full rounded border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"></textarea>
+                <code1-rich-text-editor
+                    :model-value="longDescriptionText(election.fields.summary)"
+                    @update:model-value="onLongDescriptionValue(election.fields, 'summary', $event)"
+                    :rows="5"></code1-rich-text-editor>
             </div>
             <div>
                 <label class="block text-sm font-medium text-gray-700">Site description <span class="font-normal text-gray-500">(for Campaign Trail Showcase)</span></label>
-                <textarea v-model="election.fields.site_description" rows="3" class="mt-1 block w-full rounded border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"></textarea>
+                <code1-rich-text-editor v-model="election.fields.site_description" :rows="3"></code1-rich-text-editor>
                 <div class="mt-2 rounded border border-dashed border-gray-300 bg-gray-50 p-3 text-sm text-gray-500">
                     <template v-if="!election.fields.site_description || !election.fields.site_description.trim()">
                         Leave this section blank to use the <span class="font-medium">Summary</span> section above on the Campaign Trail Showcase modboxes. In most cases, this can be left blank.
@@ -501,7 +507,7 @@ registerCode1Component('election-editor', {
             </div>
             <div>
                 <label class="block text-sm font-medium text-gray-700">Recommended reading (HTML)</label>
-                <textarea v-model="election.fields.recommended_reading" :disabled="!election.fields.recommended_reading_enabled" rows="5" :class="['mt-1 block w-full rounded border shadow-sm focus:border-blue-500 focus:ring-blue-500', election.fields.recommended_reading_enabled ? 'border-gray-300 bg-white text-black' : 'border-gray-200 bg-gray-100 text-gray-500']"></textarea>
+                <code1-rich-text-editor v-model="election.fields.recommended_reading" :disabled="!election.fields.recommended_reading_enabled" :rows="5"></code1-rich-text-editor>
                 <div v-if="!election.fields.recommended_reading_enabled" class="mt-2 rounded border border-dashed border-gray-300 bg-gray-50 p-3 text-sm text-gray-500">
                     Recommended Reading is disabled. Enable it to display this tab's contents after finishing a playthrough.
                 </div>
@@ -634,7 +640,10 @@ registerCode1Component('candidate-editor', {
                         <span>Scroll box</span>
                     </label>
                 </div>
-                <textarea :value="longDescriptionText(currentCand.fields.description)" @input="onLongDescriptionInput(currentCand.fields, 'description', $event)" rows="4" class="mt-1 block w-full rounded border-gray-300"></textarea>
+                <code1-rich-text-editor
+                    :model-value="longDescriptionText(currentCand.fields.description)"
+                    @update:model-value="onLongDescriptionValue(currentCand.fields, 'description', $event)"
+                    :rows="4"></code1-rich-text-editor>
             </div>
 
             <div>
@@ -648,17 +657,20 @@ registerCode1Component('candidate-editor', {
                         <span>Scroll box</span>
                     </label>
                 </div>
-                <textarea :value="longDescriptionText(currentCand.fields.description_as_running_mate)" @input="onLongDescriptionInput(currentCand.fields, 'description_as_running_mate', $event)" rows="4" class="mt-1 block w-full rounded border-gray-300"></textarea>
+                <code1-rich-text-editor
+                    :model-value="longDescriptionText(currentCand.fields.description_as_running_mate)"
+                    @update:model-value="onLongDescriptionValue(currentCand.fields, 'description_as_running_mate', $event)"
+                    :rows="4"></code1-rich-text-editor>
             </div>
 
              <div>
                 <label class="block text-sm font-medium text-gray-700">Victory message</label>
-                <textarea v-model="currentCand.fields.electoral_victory_message" rows="2" class="mt-1 block w-full rounded border-gray-300"></textarea>
+                <code1-rich-text-editor v-model="currentCand.fields.electoral_victory_message" :rows="2"></code1-rich-text-editor>
             </div>
 
             <div>
                 <label class="block text-sm font-medium text-gray-700">Loss message</label>
-                <textarea v-model="currentCand.fields.electoral_loss_message" rows="2" class="mt-1 block w-full rounded border-gray-300"></textarea>
+                <code1-rich-text-editor v-model="currentCand.fields.electoral_loss_message" :rows="2"></code1-rich-text-editor>
             </div>
         </div>
     </div>
@@ -824,7 +836,10 @@ registerCode1Component('running-mate-editor', {
                             <span>Scroll box</span>
                         </label>
                     </div>
-                    <textarea :value="longDescriptionText(rmCandidate.fields.description_as_running_mate)" @input="onLongDescriptionInput(rmCandidate.fields, 'description_as_running_mate', $event)" rows="3" class="mt-1 block w-full rounded border-gray-300"></textarea>
+                    <code1-rich-text-editor
+                        :model-value="longDescriptionText(rmCandidate.fields.description_as_running_mate)"
+                        @update:model-value="onLongDescriptionValue(rmCandidate.fields, 'description_as_running_mate', $event)"
+                        :rows="3"></code1-rich-text-editor>
                 </div>
             </div>
 

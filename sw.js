@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tct-mod-tool-v4.1';
+const CACHE_NAME = 'tct-mod-tool-v4.2';
 
 const ASSETS_TO_CACHE = [
   './',
@@ -29,6 +29,7 @@ const ASSETS_TO_CACHE = [
   './js/code1/base.js',
   './js/code1/preview.css',
   './js/code1/vueInit.js',
+  './js/code1/components/richText.js',
   './js/code1/components/editor.js',
   './js/code1/components/pickers.js',
   './js/code1/data/election.json',
